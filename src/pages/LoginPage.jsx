@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Film, Mail, Lock, ArrowRight } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
+import { FormField, IconInput } from '../components/FormField';
 import { toast } from 'react-toastify';
 
 const loginSchema = z.object({
@@ -57,41 +58,13 @@ export const LoginPage = () => {
         </div>
 
         <form className="mt-8 space-y-5" onSubmit={handleSubmit(onSubmit)}>
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Email Address
-            </label>
-            <div className="relative">
-              <input
-                {...register('email')}
-                type="email"
-                placeholder="name@example.com"
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-3 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500 transition-all"
-              />
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-            </div>
-            {errors.email && (
-              <p className="mt-1 text-xs text-red-400 font-medium">{errors.email.message}</p>
-            )}
-          </div>
+          <FormField label="Email Address" error={errors.email?.message}>
+            <IconInput icon={Mail} {...register('email')} type="email" placeholder="name@example.com" className="py-3" />
+          </FormField>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                {...register('password')}
-                type="password"
-                placeholder="••••••••"
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-3 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500 transition-all"
-              />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-            </div>
-            {errors.password && (
-              <p className="mt-1 text-xs text-red-400 font-medium">{errors.password.message}</p>
-            )}
-          </div>
+          <FormField label="Password" error={errors.password?.message}>
+            <IconInput icon={Lock} {...register('password')} type="password" placeholder="••••••••" className="py-3" />
+          </FormField>
 
           <button
             type="submit"

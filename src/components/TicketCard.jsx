@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, Check, QrCode, Calendar, Clock, MapPin, Film, Download, ShieldCheck } from 'lucide-react';
+import { Copy, Check, Calendar, Clock, MapPin, Film, Download, ShieldCheck } from 'lucide-react';
 import { formatDate } from '../utils/dateUtils';
 import { toast } from 'react-toastify';
 import { TicketScannerModal } from './TicketScannerModal';
@@ -28,16 +28,16 @@ export const TicketCard = ({ booking }) => {
   return (
     <div
       id={`ticket-card-${booking.bookingReference}`}
-      className="w-full max-w-xl mx-auto bg-[#121824] rounded-3xl border border-slate-700/80 shadow-2xl overflow-hidden text-slate-100 print:bg-white print:text-black"
+      className="w-full max-w-xl mx-auto bg-zinc-900 rounded-xl border border-white/10 overflow-hidden text-zinc-100 print:bg-white print:text-black"
     >
       
       {/* Top Header Banner */}
-      <div className="bg-gradient-to-r from-red-700 via-red-600 to-amber-600 px-6 py-4 flex items-center justify-between">
+      <div className="bg-zinc-950 border-b border-white/10 px-6 py-3.5 flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <Film className="w-5 h-5 text-white" />
-          <span className="text-sm font-bold tracking-wider uppercase text-white">Digital Cinema Ticket</span>
+          <Film className="w-4 h-4 text-red-500" />
+          <span className="text-xs font-semibold tracking-wider uppercase text-zinc-200">Cinema E-Ticket</span>
         </div>
-        <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-black/40 text-emerald-300 border border-emerald-400/40">
+        <span className="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
           {booking.status || 'CONFIRMED'}
         </span>
       </div>
@@ -124,34 +124,34 @@ export const TicketCard = ({ booking }) => {
         </div>
 
         {/* Dashed Separator */}
-        <div className="relative my-6 border-b-2 border-dashed border-slate-700/80">
-          <div className="absolute -left-9 -top-3 w-6 h-6 bg-[#0b0f19] rounded-full"></div>
-          <div className="absolute -right-9 -top-3 w-6 h-6 bg-[#0b0f19] rounded-full"></div>
+        <div className="relative my-6 border-b border-dashed border-white/15">
+          <div className="absolute -left-9 -top-3 w-6 h-6 bg-[#09090b] rounded-full"></div>
+          <div className="absolute -right-9 -top-3 w-6 h-6 bg-[#09090b] rounded-full"></div>
         </div>
 
         {/* Footer info & Download button */}
-        <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="flex items-center justify-between text-xs text-zinc-400">
           <div>
             <span>Total Paid: </span>
-            <span className="text-base font-bold text-emerald-400">₹{booking.totalPrice || booking.totalAmount || 0}</span>
+            <span className="text-base font-bold text-white">₹{booking.totalPrice || booking.totalAmount || 0}</span>
           </div>
 
           <div className="flex items-center space-x-2">
             <button
               onClick={() => setIsScannerOpen(true)}
-              className="flex items-center space-x-1.5 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 px-3 py-2 rounded-xl transition-colors font-medium border border-emerald-700 print:hidden"
+              className="flex items-center space-x-1.5 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 px-3 py-2 rounded-lg transition-colors font-medium border border-white/10 print:hidden"
             >
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Test Scanner</span>
+              <ShieldCheck className="w-4 h-4 text-zinc-400" />
+              <span>Verify</span>
             </button>
 
             <button
               onClick={handleDownloadPDF}
               disabled={isDownloading}
-              className="flex items-center space-x-1.5 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-xl transition-all font-bold text-xs shadow-lg shadow-red-900/30 print:hidden disabled:opacity-50"
+              className="flex items-center space-x-1.5 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg transition-colors font-semibold text-xs print:hidden disabled:opacity-50"
             >
               <Download className="w-4 h-4 text-white" />
-              <span>{isDownloading ? 'Exporting PDF...' : 'Download PDF'}</span>
+              <span>{isDownloading ? 'Exporting...' : 'Download PDF'}</span>
             </button>
           </div>
         </div>

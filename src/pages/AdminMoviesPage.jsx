@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { movieApi } from '../api/movieApi';
+import { unwrapList } from '../api/axiosInstances';
 import { Modal } from '../components/Modal';
+import { FormField, ModalActions, inputClass } from '../components/FormField';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -17,9 +19,18 @@ const movieSchema = z.object({
   posterUrl: z.string().url('Must be a valid image URL'),
 });
 
+const DEFAULT_MOVIE_VALUES = {
+  title: '',
+  description: '',
+  genre: 'Sci-Fi',
+  language: 'English',
+  durationMinutes: 120,
+  rating: 8.5,
+  posterUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80',
+};
+
 export const AdminMoviesPage = () => {
   const [movies, setMovies] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMovie, setEditingMovie] = useState(null);
 
@@ -32,26 +43,14 @@ export const AdminMoviesPage = () => {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(movieSchema),
-    defaultValues: {
-      title: '',
-      description: '',
-      genre: 'Sci-Fi',
-      language: 'English',
-      durationMinutes: 120,
-      rating: 8.5,
-      posterUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80',
-    },
+    defaultValues: DEFAULT_MOVIE_VALUES,
   });
 
   const fetchMovies = async () => {
-    setLoading(true);
     try {
-      const res = await movieApi.getMovies();
-      setMovies(res.content || res || []);
-    } catch (err) {
+      setMovies(unwrapList(await movieApi.getMovies()));
+    } catch {
       toast.error('Failed to load movies');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -61,19 +60,21 @@ export const AdminMoviesPage = () => {
 
   const handleOpenAdd = () => {
     setEditingMovie(null);
-    reset();
+    reset(DEFAULT_MOVIE_VALUES);
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (movie) => {
     setEditingMovie(movie);
-    setValue('title', movie.title);
-    setValue('description', movie.description);
-    setValue('genre', movie.genre);
-    setValue('language', movie.language);
-    setValue('durationMinutes', movie.durationMinutes);
-    setValue('rating', movie.rating);
-    setValue('posterUrl', movie.posterUrl);
+    reset({
+      title: movie.title,
+      description: movie.description,
+      genre: movie.genre,
+      language: movie.language,
+      durationMinutes: movie.durationMinutes,
+      rating: movie.rating,
+      posterUrl: movie.posterUrl,
+    });
     setIsModalOpen(true);
   };
 
@@ -223,66 +224,36 @@ export const AdminMoviesPage = () => {
         title={editingMovie ? 'Edit Movie' : 'Add New Movie'}
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Movie Title</label>
-            <input
-              {...register('title')}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500"
-            />
-            {errors.title && <p className="text-xs text-red-400 mt-1">{errors.title.message}</p>}
+          <FormField label="Movie Title" error={errors.title?.message}>
+            <input {...register('title')} className={inputClass('red')} />
+          </FormField>
+
+          <div className="grid grid-cols-2 gap-4">
+            <FormField label="Genre">
+              <input {...register('genre')} className={inputClass('red')} />
+            </FormField>
+            <FormField label="Language">
+              <input {...register('language')} className={inputClass('red')} />
+            </FormField>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Genre</label>
-              <input
-                {...register('genre')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Language</label>
-              <input
-                {...register('language')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
+            <FormField label="Duration (Minutes)">
+              <input type="number" {...register('durationMinutes')} className={inputClass('red')} />
+            </FormField>
+            <FormField label="Rating (1-10)">
+              <input type="number" step="0.1" {...register('rating')} className={inputClass('red')} />
+            </FormField>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Duration (Minutes)</label>
-              <input
-                type="number"
-                {...register('durationMinutes')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Rating (1-10)</label>
-              <input
-                type="number"
-                step="0.1"
-                {...register('rating')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-              Movie Poster (`posterUrl`)
-            </label>
-
+          <FormField label="Movie Poster URL">
             <div className="space-y-3">
               <div className="flex items-center space-x-3">
                 <input
                   {...register('posterUrl')}
                   placeholder="https://images.unsplash.com/... or upload below"
-                  className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className={inputClass('red')}
                 />
-                
-                {/* File Upload Button */}
                 <label className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-600 cursor-pointer transition-colors shrink-0">
                   <span>Upload File</span>
                   <input
@@ -291,20 +262,18 @@ export const AdminMoviesPage = () => {
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
-                      if (file) {
-                        const reader = new FileReader();
-                        reader.onloadend = () => {
-                          setValue('posterUrl', reader.result);
-                          toast.success('Poster image uploaded successfully!');
-                        };
-                        reader.readAsDataURL(file);
-                      }
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setValue('posterUrl', reader.result);
+                        toast.success('Poster image uploaded successfully!');
+                      };
+                      reader.readAsDataURL(file);
                     }}
                   />
                 </label>
               </div>
 
-              {/* Live Image Preview */}
               {watch('posterUrl') && (
                 <div className="flex items-center space-x-3 bg-slate-900/60 p-2 rounded-xl border border-slate-800">
                   <img
@@ -313,7 +282,7 @@ export const AdminMoviesPage = () => {
                     className="w-12 h-16 object-cover rounded-lg border border-slate-700"
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80';
+                      e.target.src = DEFAULT_MOVIE_VALUES.posterUrl;
                     }}
                   />
                   <div className="text-[11px] text-slate-400">
@@ -325,32 +294,16 @@ export const AdminMoviesPage = () => {
                 </div>
               )}
             </div>
-          </div>
+          </FormField>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Description</label>
-            <textarea
-              rows={3}
-              {...register('description')}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500"
-            />
-          </div>
+          <FormField label="Description">
+            <textarea rows={3} {...register('description')} className={inputClass('red')} />
+          </FormField>
 
-          <div className="pt-2 flex justify-end space-x-3">
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 bg-slate-800 text-slate-300 text-xs rounded-xl hover:bg-slate-700"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl"
-            >
-              {editingMovie ? 'Save Changes' : 'Create Movie'}
-            </button>
-          </div>
+          <ModalActions
+            onCancel={() => setIsModalOpen(false)}
+            submitLabel={editingMovie ? 'Save Changes' : 'Create Movie'}
+          />
         </form>
       </Modal>
 

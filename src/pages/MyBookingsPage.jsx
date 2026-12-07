@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { bookingApi } from '../api/bookingApi';
+import { bookingApi, enrichBooking } from '../api/bookingApi';
 import { useAuthStore } from '../store/useAuthStore';
 import { formatDate } from '../utils/dateUtils';
-import { Ticket, Calendar, Clock, MapPin, ChevronRight, AlertCircle, RefreshCw } from 'lucide-react';
+import { Ticket, Calendar, MapPin, ChevronRight } from 'lucide-react';
 import { toast } from 'react-toastify';
-
-import { showApi } from '../api/showApi';
 
 export const MyBookingsPage = () => {
   const { user } = useAuthStore();
@@ -20,59 +18,7 @@ export const MyBookingsPage = () => {
       try {
         const data = await bookingApi.getUserBookings(user?.id || 1);
         const rawBookings = data.content || data || [];
-
-        const enriched = await Promise.all(
-          rawBookings.map(async (b) => {
-            let movieTitle = b.movieTitle;
-            let moviePoster = b.moviePoster;
-            let theatreName = b.theatreName;
-            let screenName = b.screenName;
-            let showDate = b.showDate;
-            let showTime = b.showTime;
-            let seatNumbers = b.seatNumbers;
-
-            if (b.showId) {
-              try {
-                const show = await showApi.getShowById(b.showId);
-                if (show) {
-                  movieTitle = show.movieTitle || show.movie?.title;
-                  moviePoster = show.moviePoster || show.movie?.posterUrl;
-                  theatreName = show.theatreName || show.screen?.theatre?.name;
-                  screenName = show.screenName || show.screen?.name;
-                  showDate = show.date;
-                  showTime = show.startTime;
-                }
-              } catch (e) {
-                console.warn('Could not fetch live show details for showId:', b.showId);
-              }
-            }
-
-            if (b.bookingReference) {
-              try {
-                const seats = await bookingApi.getBookingSeats(b.bookingReference);
-                if (Array.isArray(seats) && seats.length > 0) {
-                  seatNumbers = seats.map((s) => s.seatNumber || (s.showSeatId ? `Seat #${s.showSeatId}` : `Seat #${s.id}`));
-                }
-              } catch (e) {
-                console.warn('Could not fetch live seat details for booking:', b.bookingReference);
-              }
-            }
-
-            return {
-              ...b,
-              totalPrice: b.totalAmount !== undefined ? b.totalAmount : (b.totalPrice || 0),
-              movieTitle: movieTitle || (b.showId ? `Show #${b.showId}` : 'Movie Ticket'),
-              moviePoster: moviePoster || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80',
-              theatreName: theatreName || 'Cinema Theatre',
-              screenName: screenName || 'Screen 1',
-              showDate: showDate || (b.createdAt ? b.createdAt.split('T')[0] : ''),
-              showTime: showTime || (b.createdAt ? b.createdAt.split('T')[1]?.substring(0, 5) : ''),
-              seatNumbers: Array.isArray(seatNumbers) && seatNumbers.length > 0 ? seatNumbers : []
-            };
-          })
-        );
-
-        setBookings(enriched);
+        setBookings(await Promise.all(rawBookings.map((b) => enrichBooking(b))));
       } catch (err) {
         toast.error('Failed to load your bookings');
         console.error(err);

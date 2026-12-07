@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { bookingApi } from '../api/bookingApi';
-import { showApi } from '../api/showApi';
+import { bookingApi, enrichBooking } from '../api/bookingApi';
 import { useBookingStore } from '../store/useBookingStore';
 import { TicketCard } from '../components/TicketCard';
 import { CheckCircle2, Ticket as TicketIcon, Mail, Home } from 'lucide-react';
@@ -21,55 +20,11 @@ export const BookingConfirmPage = () => {
       setLoading(true);
       try {
         const data = await bookingApi.getBookingByRef(bookingRef);
-
-        let movieTitle = data.movieTitle || selectedShow?.movieTitle;
-        let moviePoster = data.moviePoster || selectedShow?.moviePoster;
-        let theatreName = data.theatreName || selectedShow?.theatreName;
-        let screenName = data.screenName || selectedShow?.screenName;
-        let showDate = data.showDate || selectedShow?.date;
-        let showTime = data.showTime || selectedShow?.startTime;
-        let seatNumbers = data.seatNumbers || selectedSeats;
-
-        // Fetch live show info if showId is present
-        if ((!movieTitle || !theatreName) && data.showId) {
-          try {
-            const show = await showApi.getShowById(data.showId);
-            movieTitle = show.movieTitle || movieTitle;
-            moviePoster = show.moviePoster || moviePoster;
-            theatreName = show.theatreName || theatreName;
-            screenName = show.screenName || screenName;
-            showDate = show.date || showDate;
-            showTime = show.startTime || showTime;
-          } catch (e) {
-            console.warn('Could not fetch show info for booking:', bookingRef);
-          }
-        }
-
-        // Fetch live seat info if seatNumbers not yet populated
-        if ((!seatNumbers || seatNumbers.length === 0) && bookingRef) {
-          try {
-            const seats = await bookingApi.getBookingSeats(bookingRef);
-            if (Array.isArray(seats) && seats.length > 0) {
-              seatNumbers = seats.map((s) => s.seatNumber || `${s.row || ''}${s.column || ''}`).filter(Boolean);
-            }
-          } catch (e) {
-            console.warn('Could not fetch seat info for booking:', bookingRef);
-          }
-        }
-
-        const enrichedBooking = {
-          ...data,
-          totalPrice: data.totalAmount || data.totalPrice || 250,
-          movieTitle: movieTitle || 'Movie Title',
-          moviePoster: moviePoster || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80',
-          theatreName: theatreName || 'Cinema Multiplex',
-          screenName: screenName || 'Screen 1',
-          showDate: showDate || (data.createdAt ? data.createdAt.split('T')[0] : '2026-10-11'),
-          showTime: showTime || '10:00 AM',
-          seatNumbers: Array.isArray(seatNumbers) && seatNumbers.length > 0 ? seatNumbers : []
-        };
-
-        setBooking(enrichedBooking);
+        setBooking(await enrichBooking(data, {
+          fallbackShow: selectedShow,
+          fallbackSeats: selectedSeats,
+          bookingRef,
+        }));
       } catch (err) {
         console.error('Error fetching booking confirmation:', err);
       } finally {

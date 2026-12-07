@@ -3,8 +3,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { Film, User, Mail, Lock, Phone, ArrowRight } from 'lucide-react';
+import { Film, User, Mail, Lock, ArrowRight } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
+import { FormField, IconInput } from '../components/FormField';
 import { toast } from 'react-toastify';
 
 const registerSchema = z.object({
@@ -51,59 +52,17 @@ export const RegisterPage = () => {
         </div>
 
         <form className="mt-8 space-y-4" onSubmit={handleSubmit(onSubmit)}>
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Full Name (`name`)
-            </label>
-            <div className="relative">
-              <input
-                {...register('name')}
-                type="text"
-                placeholder="John Doe"
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-2.5 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500"
-              />
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-            </div>
-            {errors.name && (
-              <p className="mt-1 text-xs text-red-400 font-medium">{errors.name.message}</p>
-            )}
-          </div>
+          <FormField label="Full Name (`name`)" error={errors.name?.message}>
+            <IconInput icon={User} {...register('name')} type="text" placeholder="John Doe" />
+          </FormField>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Email Address
-            </label>
-            <div className="relative">
-              <input
-                {...register('email')}
-                type="email"
-                placeholder="john@example.com"
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-2.5 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500"
-              />
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-            </div>
-            {errors.email && (
-              <p className="mt-1 text-xs text-red-400 font-medium">{errors.email.message}</p>
-            )}
-          </div>
+          <FormField label="Email Address" error={errors.email?.message}>
+            <IconInput icon={Mail} {...register('email')} type="email" placeholder="john@example.com" />
+          </FormField>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                {...register('password')}
-                type="password"
-                placeholder="SecurePass123"
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-2.5 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500"
-              />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-            </div>
-            {errors.password && (
-              <p className="mt-1 text-xs text-red-400 font-medium">{errors.password.message}</p>
-            )}
-          </div>
+          <FormField label="Password" error={errors.password?.message}>
+            <IconInput icon={Lock} {...register('password')} type="password" placeholder="SecurePass123" />
+          </FormField>
 
           <button
             type="submit"

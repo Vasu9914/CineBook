@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from './Modal';
-import { bookingApi } from '../api/bookingApi';
-import { showApi } from '../api/showApi';
-import { QrCode, CheckCircle2, XCircle, Search, ShieldCheck, Camera, Sparkles } from 'lucide-react';
+import { bookingApi, enrichBooking } from '../api/bookingApi';
+import { QrCode, CheckCircle2, XCircle, Search, ShieldCheck, Camera } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 export const TicketScannerModal = ({ isOpen, onClose }) => {
@@ -21,53 +20,21 @@ export const TicketScannerModal = ({ isOpen, onClose }) => {
     setScanResult(null);
 
     try {
-      const b = await bookingApi.getBookingByRef(targetRef);
-
-      let movieTitle = b.movieTitle;
-      let theatreName = b.theatreName;
-      let screenName = b.screenName;
-      let showDate = b.showDate;
-      let showTime = b.showTime;
-      let seatNumbers = b.seatNumbers;
-
-      if (!movieTitle && b.showId) {
-        try {
-          const show = await showApi.getShowById(b.showId);
-          movieTitle = show.movieTitle;
-          theatreName = show.theatreName;
-          screenName = show.screenName;
-          showDate = show.date;
-          showTime = show.startTime;
-        } catch (e) {
-          console.warn('Could not fetch show details for scanner verification');
-        }
-      }
-
-      if (!seatNumbers) {
-        try {
-          const seats = await bookingApi.getBookingSeats(targetRef);
-          if (Array.isArray(seats)) {
-            seatNumbers = seats.map((s) => s.seatNumber || `${s.row || ''}${s.column || ''}`).filter(Boolean);
-          }
-        } catch (e) {
-          console.warn('Could not fetch seats for scanner verification');
-        }
-      }
-
+      const b = await enrichBooking(await bookingApi.getBookingByRef(targetRef), { bookingRef: targetRef });
       setScanResult({
         valid: b.status === 'CONFIRMED' || b.status === 'ACTIVE',
         status: b.status,
         bookingReference: b.bookingReference,
-        movieTitle: movieTitle || 'Pathaan',
-        theatreName: theatreName || 'PVR Cinemas',
-        screenName: screenName || 'Screen 1',
-        showDate: showDate || '2026-10-10',
-        showTime: showTime || '10:00 AM',
-        seats: seatNumbers && seatNumbers.length > 0 ? seatNumbers.join(', ') : 'A1, A2',
-        totalPrice: b.totalPrice || b.totalAmount || 0,
-        userId: b.userId || 1
+        movieTitle: b.movieTitle,
+        theatreName: b.theatreName,
+        screenName: b.screenName,
+        showDate: b.showDate,
+        showTime: b.showTime,
+        seats: b.seatNumbers.length > 0 ? b.seatNumbers.join(', ') : 'N/A',
+        totalPrice: b.totalPrice,
+        userId: b.userId || 1,
       });
-    } catch (err) {
+    } catch {
       setScanResult({
         valid: false,
         status: 'INVALID',

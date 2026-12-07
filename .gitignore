@@ -10,18 +10,30 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage
+.vite
+.cache
 *.local
+*.tsbuildinfo
 
 # Environment variables
 .env
 .env.*
 !.env.example
 
+# AI / local tool directories
+.agents/
+.aws/
+.codex/
+.claude/
+.cursor/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj

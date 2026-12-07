@@ -3,7 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { movieApi } from '../api/movieApi';
 import { theatreApi } from '../api/theatreApi';
 import { MovieCard } from '../components/MovieCard';
-import { Search, MapPin, Ticket, ChevronRight, Star, Sparkles, Filter } from 'lucide-react';
+import { Search, MapPin, Ticket, Star, Filter } from 'lucide-react';
 
 export const HomePage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,48 +53,47 @@ export const HomePage = () => {
       
       {/* Featured Hero Banner */}
       {featuredMovie && !searchKeyword && (
-        <div className="relative rounded-3xl overflow-hidden border border-slate-800 bg-[#0e1422] shadow-2xl">
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0b0f19] via-[#0b0f19]/80 to-transparent z-10"></div>
+        <div className="relative rounded-xl overflow-hidden border border-white/10 bg-zinc-950">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/80 to-transparent z-10" />
           
           <img
             src={featuredMovie.bannerUrl || featuredMovie.posterUrl}
             alt={featuredMovie.title}
-            className="w-full h-[380px] sm:h-[450px] object-cover object-center opacity-60 scale-105"
+            className="w-full h-[360px] sm:h-[420px] object-cover object-center opacity-55"
           />
 
-          <div className="absolute inset-0 z-20 flex items-center p-6 sm:p-12">
-            <div className="max-w-2xl space-y-4">
-              
-              <div className="flex items-center space-x-3">
-                <span className="bg-red-600/90 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
-                  Featured Movie
+          <div className="absolute inset-0 z-20 flex items-center p-6 sm:p-10">
+            <div className="max-w-xl space-y-4">
+              <div className="flex items-center space-x-2.5">
+                <span className="bg-red-600 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded uppercase tracking-wider">
+                  Featured
                 </span>
-                <span className="flex items-center text-xs font-bold text-amber-400 bg-black/60 px-2.5 py-1 rounded-full border border-amber-500/40">
-                  <Star className="w-3.5 h-3.5 mr-1 fill-amber-400" />
+                <span className="flex items-center text-xs font-semibold text-amber-300 bg-black/60 px-2 py-0.5 rounded border border-white/10">
+                  <Star className="w-3 h-3 mr-1 fill-amber-400 text-amber-400" />
                   {featuredMovie.rating} / 10
                 </span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-none">
+              <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-tight">
                 {featuredMovie.title}
               </h1>
 
-              <p className="text-xs sm:text-sm text-slate-300 font-medium space-x-2">
+              <p className="text-xs sm:text-sm text-zinc-300 font-medium space-x-2">
                 <span>{featuredMovie.language}</span>
-                <span>•</span>
+                <span>·</span>
                 <span>{featuredMovie.durationMinutes} min</span>
-                <span>•</span>
+                <span>·</span>
                 <span>{featuredMovie.genre}</span>
               </p>
 
-              <p className="text-sm text-slate-300 line-clamp-2 sm:line-clamp-3 leading-relaxed max-w-xl">
+              <p className="text-sm text-zinc-400 line-clamp-2 sm:line-clamp-3 leading-relaxed">
                 {featuredMovie.description}
               </p>
 
-              <div className="pt-2 flex items-center space-x-4">
+              <div className="pt-2 flex items-center space-x-3">
                 <Link
                   to={`/movies/${featuredMovie.id}`}
-                  className="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold text-sm rounded-2xl shadow-xl shadow-red-900/50 flex items-center space-x-2 transition-all hover:scale-105"
+                  className="px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white font-semibold text-sm rounded-lg flex items-center space-x-2 transition-colors"
                 >
                   <Ticket className="w-4 h-4" />
                   <span>Book Tickets</span>
@@ -102,28 +101,27 @@ export const HomePage = () => {
                 
                 <Link
                   to={`/movies/${featuredMovie.id}`}
-                  className="px-5 py-3 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-medium text-sm rounded-2xl border border-slate-700/80 transition-colors"
+                  className="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-zinc-200 font-medium text-sm rounded-lg border border-white/10 transition-colors"
                 >
-                  View Details
+                  Details
                 </Link>
               </div>
-
             </div>
           </div>
         </div>
       )}
 
       {/* Filter & City Selector Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#121824] p-4 rounded-2xl border border-slate-800">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-zinc-900/60 p-3.5 rounded-xl border border-white/10">
         
         {/* City Selector */}
         <div className="flex items-center space-x-2 w-full sm:w-auto">
           <MapPin className="w-4 h-4 text-red-500" />
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">City:</span>
+          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">City:</span>
           <select
             value={selectedCity}
             onChange={(e) => setSelectedCity(e.target.value)}
-            className="bg-slate-900 border border-slate-700 text-white text-sm rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-500 font-medium"
+            className="bg-zinc-950 border border-white/10 text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-white/30 font-medium"
           >
             <option value="Surat">Surat</option>
             <option value="Mumbai">Mumbai</option>
@@ -134,15 +132,15 @@ export const HomePage = () => {
 
         {/* Genre Pill Filter */}
         <div className="flex items-center space-x-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar">
-          <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <Filter className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
           {genres.map((genre) => (
             <button
               key={genre}
               onClick={() => setSelectedGenre(genre)}
-              className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all shrink-0 ${
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors shrink-0 ${
                 selectedGenre === genre
-                  ? 'bg-red-600 text-white shadow-md shadow-red-900/40'
-                  : 'bg-slate-900 text-slate-300 border border-slate-700/80 hover:border-slate-500'
+                  ? 'bg-red-600 text-white'
+                  : 'bg-zinc-950 text-zinc-300 border border-white/10 hover:border-white/25'
               }`}
             >
               {genre}
@@ -155,11 +153,17 @@ export const HomePage = () => {
       <div>
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h2 className="text-2xl font-extrabold text-white tracking-tight flex items-center">
-              <Sparkles className="w-5 h-5 text-amber-400 mr-2" />
-              {searchKeyword ? `Search results for "${searchKeyword}"` : 'Now Showing'}
-            </h2>
-            <p className="text-xs text-slate-400 mt-1">Explore trending blockbusters and reserve your seats</p>
+            <div className="flex items-center gap-3">
+              <h2 className="text-2xl font-bold text-white tracking-tight">
+                {searchKeyword ? `Search results for "${searchKeyword}"` : 'Now Showing'}
+              </h2>
+              {!loading && (
+                <span className="text-xs font-medium text-zinc-400 bg-zinc-900 border border-white/10 px-2 py-0.5 rounded-md">
+                  {filteredMovies.length}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-zinc-400 mt-1">Select a movie to view showtimes and reserve seats</p>
           </div>
 
           {searchKeyword && (
@@ -174,19 +178,25 @@ export const HomePage = () => {
 
         {/* Movies Grid */}
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <div key={n} className="aspect-[2/3] bg-slate-800/50 rounded-2xl animate-pulse"></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="bg-zinc-900/60 border border-white/10 rounded-xl overflow-hidden animate-pulse">
+                <div className="aspect-[2/3] bg-zinc-800/60" />
+                <div className="p-3.5 space-y-2">
+                  <div className="h-4 bg-zinc-800 rounded w-3/4" />
+                  <div className="h-3 bg-zinc-800/70 rounded w-1/2" />
+                </div>
+              </div>
             ))}
           </div>
         ) : filteredMovies.length === 0 ? (
-          <div className="text-center py-16 bg-[#121824] rounded-2xl border border-slate-800 space-y-3">
-            <Search className="w-12 h-12 text-slate-600 mx-auto" />
-            <p className="text-base font-semibold text-slate-300">No movies found</p>
-            <p className="text-xs text-slate-400">Try changing your search keywords or genre filter</p>
+          <div className="text-center py-16 bg-zinc-900/50 rounded-xl border border-white/10 space-y-3">
+            <Search className="w-10 h-10 text-zinc-600 mx-auto" />
+            <p className="text-base font-semibold text-zinc-300">No movies found</p>
+            <p className="text-xs text-zinc-500">Try changing your search keywords or genre filter</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
             {filteredMovies.map((movie) => (
               <MovieCard key={movie.id} movie={movie} />
             ))}
@@ -195,23 +205,23 @@ export const HomePage = () => {
       </div>
 
       {/* Popular Theatres Section */}
-      <div id="theatres" className="pt-6 border-t border-slate-800">
-        <h2 className="text-2xl font-extrabold text-white tracking-tight mb-4">
+      <div id="theatres" className="pt-6 border-t border-white/10">
+        <h2 className="text-xl font-bold text-white tracking-tight mb-4">
           Popular Cinemas in {selectedCity}
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {theatres.map((theatre) => (
-            <div key={theatre.id} className="bg-[#121824] p-5 rounded-2xl border border-slate-800 space-y-3">
+            <div key={theatre.id} className="bg-zinc-900/60 p-5 rounded-xl border border-white/10 space-y-2.5">
               <div className="flex justify-between items-start">
-                <h3 className="text-lg font-bold text-white">{theatre.name}</h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                <h3 className="text-base font-semibold text-white">{theatre.name}</h3>
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   {theatre.status}
                 </span>
               </div>
-              <p className="text-xs text-slate-400">{theatre.address}</p>
+              <p className="text-xs text-zinc-400">{theatre.address}</p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {theatre.facilities?.map((f) => (
-                  <span key={f} className="text-[10px] bg-slate-900 border border-slate-700/80 px-2 py-0.5 rounded text-slate-300">
+                  <span key={f} className="text-[10px] bg-zinc-950 border border-white/10 px-2 py-0.5 rounded text-zinc-300">
                     {f}
                   </span>
                 ))}

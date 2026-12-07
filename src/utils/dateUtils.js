@@ -4,9 +4,8 @@ export const formatDate = (dateStr, formatPattern = 'MMM dd, yyyy') => {
   if (!dateStr) return '';
   try {
     const date = typeof dateStr === 'string' ? parseISO(dateStr) : dateStr;
-    if (!isValid(date)) return dateStr;
-    return format(date, formatPattern);
-  } catch (e) {
+    return isValid(date) ? format(date, formatPattern) : dateStr;
+  } catch {
     return dateStr;
   }
 };
@@ -14,12 +13,10 @@ export const formatDate = (dateStr, formatPattern = 'MMM dd, yyyy') => {
 export const formatTime = (timeStr) => {
   if (!timeStr) return '';
   try {
-    // If it's a full ISO timestamp
     if (timeStr.includes('T')) {
       const date = parseISO(timeStr);
       if (isValid(date)) return format(date, 'hh:mm a');
     }
-    // If it's HH:mm string (e.g. 14:30)
     const [hours, minutes] = timeStr.split(':');
     if (hours !== undefined && minutes !== undefined) {
       const date = new Date();
@@ -27,21 +24,12 @@ export const formatTime = (timeStr) => {
       return format(date, 'hh:mm a');
     }
     return timeStr;
-  } catch (e) {
+  } catch {
     return timeStr;
   }
 };
 
-export const formatDateTime = (dateTimeStr) => {
-  if (!dateTimeStr) return '';
-  try {
-    const date = typeof dateTimeStr === 'string' ? parseISO(dateTimeStr) : dateTimeStr;
-    if (!isValid(date)) return dateTimeStr;
-    return format(date, 'MMM dd, yyyy | hh:mm a');
-  } catch (e) {
-    return dateTimeStr;
-  }
-};
+export const formatDateTime = (dateTimeStr) => formatDate(dateTimeStr, 'MMM dd, yyyy | hh:mm a');
 
 export const getNextNDays = (n = 7) => {
   const days = [];

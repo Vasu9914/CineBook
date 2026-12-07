@@ -4,7 +4,7 @@ import { showApi } from '../api/showApi';
 import { bookingApi } from '../api/bookingApi';
 import { useBookingStore } from '../store/useBookingStore';
 import { SeatGrid } from '../components/SeatGrid';
-import { ArrowLeft, Trash2, ShieldCheck, Ticket, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Trash2, Ticket } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 export const SeatSelectionPage = () => {
@@ -15,7 +15,6 @@ export const SeatSelectionPage = () => {
     setSelectedShow,
     selectedSeats,
     toggleSeat,
-    setSelectedSeats,
     setHoldDetails
   } = useBookingStore();
 
@@ -42,7 +41,7 @@ export const SeatSelectionPage = () => {
       } catch (err) {
         toast.error('Failed to load seat availability');
         console.error(err);
-      } font: {
+      } finally {
         setLoading(false);
       }
     };

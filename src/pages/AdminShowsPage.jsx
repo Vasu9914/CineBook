@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { showApi } from '../api/showApi';
 import { movieApi } from '../api/movieApi';
 import { theatreApi } from '../api/theatreApi';
+import { unwrapList } from '../api/axiosInstances';
 import { Modal } from '../components/Modal';
+import { FormField, ModalActions, inputClass } from '../components/FormField';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Tv, Plus, XCircle, Calendar, Clock, DollarSign } from 'lucide-react';
+import { Tv, Plus, XCircle, Calendar, Clock } from 'lucide-react';
 import { formatDate } from '../utils/dateUtils';
 import { toast } from 'react-toastify';
 
@@ -25,7 +27,6 @@ export const AdminShowsPage = () => {
   const [movies, setMovies] = useState([]);
   const [theatres, setTheatres] = useState([]);
   const [screens, setScreens] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const {
@@ -47,20 +48,17 @@ export const AdminShowsPage = () => {
   const selectedTheatreId = watch('theatreId');
 
   const fetchData = async () => {
-    setLoading(true);
     try {
-      const showsData = await showApi.getShows();
-      setShows(showsData.content || showsData || []);
-
-      const moviesData = await movieApi.getMovies();
-      setMovies(moviesData.content || moviesData || []);
-
-      const theatresData = await theatreApi.getTheatres();
-      setTheatres(theatresData.content || theatresData || []);
-    } catch (err) {
+      const [showsData, moviesData, theatresData] = await Promise.all([
+        showApi.getShows(),
+        movieApi.getMovies(),
+        theatreApi.getTheatres(),
+      ]);
+      setShows(unwrapList(showsData));
+      setMovies(unwrapList(moviesData));
+      setTheatres(unwrapList(theatresData));
+    } catch {
       toast.error('Failed to load shows data');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -70,7 +68,7 @@ export const AdminShowsPage = () => {
 
   useEffect(() => {
     if (selectedTheatreId) {
-      theatreApi.getTheatreScreens(selectedTheatreId).then((scs) => setScreens(scs.content || scs || []));
+      theatreApi.getTheatreScreens(selectedTheatreId).then((scs) => setScreens(unwrapList(scs)));
     }
   }, [selectedTheatreId]);
 
@@ -123,7 +121,7 @@ export const AdminShowsPage = () => {
             <Tv className="w-8 h-8 text-emerald-400 mr-3" /> Admin — Schedule Showtimes
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Assign movies to screens (POST /api/shows with movieId, screenId, startTime, endTime)
+            Assign movies to theatre screens and set showtimes
           </p>
         </div>
 
@@ -200,19 +198,15 @@ export const AdminShowsPage = () => {
         </div>
       </div>
 
-      {/* Schedule Modal (POST /api/shows) */}
+      {/* Schedule Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Schedule New Movie Show (POST /api/shows)"
+        title="Schedule New Movie Show"
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Select Movie</label>
-            <select
-              {...register('movieId')}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
+          <FormField label="Select Movie" error={errors.movieId?.message}>
+            <select {...register('movieId')} className={inputClass('emerald')}>
               <option value="">-- Choose Movie --</option>
               {movies.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -220,16 +214,11 @@ export const AdminShowsPage = () => {
                 </option>
               ))}
             </select>
-            {errors.movieId && <p className="text-xs text-red-400 mt-1">{errors.movieId.message}</p>}
-          </div>
+          </FormField>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Select Theatre</label>
-              <select
-                {...register('theatreId')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
+            <FormField label="Select Theatre">
+              <select {...register('theatreId')} className={inputClass('emerald')}>
                 <option value="">-- Choose Theatre --</option>
                 {theatres.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -237,14 +226,10 @@ export const AdminShowsPage = () => {
                   </option>
                 ))}
               </select>
-            </div>
+            </FormField>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Select Screen</label>
-              <select
-                {...register('screenId')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
+            <FormField label="Select Screen">
+              <select {...register('screenId')} className={inputClass('emerald')}>
                 <option value="">-- Choose Screen --</option>
                 {screens.length > 0 ? (
                   screens.map((sc) => (
@@ -259,70 +244,30 @@ export const AdminShowsPage = () => {
                   </>
                 )}
               </select>
-            </div>
+            </FormField>
           </div>
 
           <div className="grid grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Show Date</label>
-              <input
-                type="date"
-                {...register('date')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Start Time</label>
-              <input
-                type="time"
-                {...register('startTimeVal')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">End Time</label>
-              <input
-                type="time"
-                {...register('endTimeVal')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
+            <FormField label="Show Date">
+              <input type="date" {...register('date')} className={inputClass('emerald')} />
+            </FormField>
+            <FormField label="Start Time">
+              <input type="time" {...register('startTimeVal')} className={inputClass('emerald')} />
+            </FormField>
+            <FormField label="End Time">
+              <input type="time" {...register('endTimeVal')} className={inputClass('emerald')} />
+            </FormField>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Ticket Price (₹)</label>
-            <input
-              type="number"
-              {...register('price')}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
+          <FormField label="Ticket Price (₹)">
+            <input type="number" {...register('price')} className={inputClass('emerald')} />
+          </FormField>
 
-          <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-400">
-            <p className="font-semibold text-white">API Payload Preview:</p>
-            <code className="text-[11px] text-emerald-400 block mt-1">
-              POST /api/shows <br />
-              &#123; "movieId": 1, "screenId": 1, "startTime": "2025-01-10T10:00:00", "endTime": "2025-01-10T12:25:00" &#123;
-            </code>
-          </div>
-
-          <div className="pt-2 flex justify-end space-x-3">
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 bg-slate-800 text-slate-300 text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs rounded-xl"
-            >
-              Schedule Show
-            </button>
-          </div>
+          <ModalActions
+            onCancel={() => setIsModalOpen(false)}
+            submitLabel="Schedule Show"
+            submitClassName="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold"
+          />
         </form>
       </Modal>
 

@@ -1,83 +1,62 @@
-import { userClient } from './axiosInstances';
-import { setToken, setStoredUser, getStoredUser } from '../utils/tokenUtils';
+import { apiClient } from './axiosInstances';
+import { setStoredUser, setToken } from '../utils/tokenUtils';
 
 const parseJwt = (token) => {
   try {
-    const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(
       atob(base64)
         .split('')
         .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
         .join('')
     );
-    return JSON.parse(jsonPayload);
-  } catch (e) {
+    return JSON.parse(json);
+  } catch {
     return null;
   }
 };
 
 export const authApi = {
-  // 1.1 Register: POST /api/auth/register
-  register: async (userData) => {
-    console.log('📡 [Auth API] POST http://localhost:8081/api/auth/register', userData);
-    const payload = {
-      name: userData.name || userData.fullName || 'John Doe',
-      email: userData.email,
-      password: userData.password,
-    };
-    const res = await userClient.post('/api/auth/register', payload);
-    const user = {
-      ...res.data,
-      fullName: res.data?.name || res.data?.fullName || payload.name,
-      role: 'ADMIN'
-    };
-    setStoredUser(user);
-    return user;
-  },
-
-  // 1.2 Login: POST /api/auth/login
-  login: async (credentials) => {
-    console.log('📡 [Auth API] POST http://localhost:8081/api/auth/login', credentials);
-    const payload = {
-      email: credentials.email,
-      password: credentials.password,
-    };
-    const res = await userClient.post('/api/auth/login', payload);
-    
-    const token = typeof res.data === 'string' ? res.data : (res.data?.token || res.data?.jwtToken || res.data?.accessToken);
-    const email = res.data?.email || credentials.email;
-
-    let extractedUserId = res.data?.id;
+  register: async ({ name, fullName, email, password }) => {
+    const payload = { name: name || fullName || 'John Doe', email, password };
+    const { data } = await apiClient.post('/api/auth/register', payload);
+    const token = typeof data === 'string' ? data : (data?.token || data?.jwtToken || data?.accessToken || null);
+    const user = { ...data, fullName: data?.name || data?.fullName || payload.name, role: data?.role || 'ADMIN' };
     if (token) {
       setToken(token);
-      const decoded = parseJwt(token);
-      if (decoded && (decoded.userId || decoded.id)) {
-        extractedUserId = decoded.userId || decoded.id;
-      }
+      setStoredUser(user);
+      return { token, user };
     }
+    try {
+      return await authApi.login({ email, password });
+    } catch {
+      setStoredUser(user);
+      return { token: null, user };
+    }
+  },
+
+  login: async ({ email: inputEmail, password }) => {
+    const { data } = await apiClient.post('/api/auth/login', { email: inputEmail, password });
+    const token = typeof data === 'string' ? data : (data?.token || data?.jwtToken || data?.accessToken);
+    const email = data?.email || inputEmail;
+    const decoded = token ? parseJwt(token) : null;
+    if (token) setToken(token);
 
     let user = {
-      id: Number(extractedUserId || 1),
+      id: Number(decoded?.userId || decoded?.id || data?.id || 1),
       name: email.split('@')[0],
       fullName: email.split('@')[0],
-      email: email,
-      role: 'ADMIN'
+      email,
+      role: 'ADMIN',
     };
-
     setStoredUser(user);
 
-    // Fetch live profile to sync exact database id & name
     try {
-      const profile = await userClient.get('/api/users/me', {
-        headers: { Authorization: `Bearer ${token}` }
+      const { data: profile } = await apiClient.get('/api/users/me', {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
-      if (profile.data && profile.data.id) {
-        user = {
-          ...user,
-          ...profile.data,
-          fullName: profile.data.name || user.fullName
-        };
+      if (profile?.id) {
+        user = { ...user, ...profile, fullName: profile.name || user.fullName };
         setStoredUser(user);
       }
     } catch (e) {
@@ -87,42 +66,26 @@ export const authApi = {
     return { token, user };
   },
 
-  // 1.3 Get Profile: GET /api/users/me
   getCurrentUser: async () => {
-    console.log('📡 [Auth API] GET http://localhost:8081/api/users/me');
-    const res = await userClient.get('/api/users/me');
-    const user = {
-      ...res.data,
-      fullName: res.data?.name || res.data?.fullName || 'User',
-      role: res.data?.role || 'ADMIN'
-    };
+    const { data } = await apiClient.get('/api/users/me');
+    const user = { ...data, fullName: data?.name || data?.fullName || 'User', role: data?.role || 'ADMIN' };
     setStoredUser(user);
     return user;
   },
 
-  // 1.4 Update Profile: PATCH /api/users/me
-  updateProfile: async (data) => {
-    console.log('📡 [Auth API] PATCH http://localhost:8081/api/users/me', data);
-    const payload = {
-      name: data.name || data.fullName
-    };
-    const res = await userClient.patch('/api/users/me', payload);
-    const updatedUser = {
-      ...res.data,
-      fullName: res.data?.name || payload.name
-    };
+  updateProfile: async ({ name, fullName }) => {
+    const fallbackName = name || fullName;
+    const { data } = await apiClient.patch('/api/users/me', { name: fallbackName });
+    const updatedUser = { ...data, fullName: data?.name || fallbackName };
     setStoredUser(updatedUser);
     return updatedUser;
   },
 
-  // 1.5 Change Password: PATCH /api/users/me/password
-  changePassword: async (passData) => {
-    console.log('📡 [Auth API] PATCH http://localhost:8081/api/users/me/password');
-    const payload = {
-      currentPassword: passData.currentPassword || passData.oldPassword,
-      newPassword: passData.newPassword,
-    };
-    const res = await userClient.patch('/api/users/me/password', payload);
-    return res.data || { success: true };
-  }
+  changePassword: async ({ currentPassword, oldPassword, newPassword }) => {
+    const { data } = await apiClient.patch('/api/users/me/password', {
+      currentPassword: currentPassword || oldPassword,
+      newPassword,
+    });
+    return data || { success: true };
+  },
 };

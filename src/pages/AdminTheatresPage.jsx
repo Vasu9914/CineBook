@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { theatreApi } from '../api/theatreApi';
 import { screenApi } from '../api/screenApi';
+import { unwrapList } from '../api/axiosInstances';
 import { Modal } from '../components/Modal';
+import { FormField, ModalActions, inputClass } from '../components/FormField';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Building2, Plus, Edit2, Tv, MapPin, Grid, CheckCircle2 } from 'lucide-react';
+import { Building2, Plus, Edit2, Tv, MapPin, Grid } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 const theatreSchema = z.object({
@@ -30,11 +32,9 @@ const seatConfigSchema = z.object({
 export const AdminTheatresPage = () => {
   const [theatres, setTheatres] = useState([]);
   const [screensMap, setScreensMap] = useState({});
-  const [loading, setLoading] = useState(true);
 
-  const [isTheatreModalOpen, setIsTheatreModalOpen] = useState(false);
-  const [isScreenModalOpen, setIsScreenModalOpen] = useState(false);
-  const [isSeatsModalOpen, setIsSeatsModalOpen] = useState(false);
+  const [activeModal, setActiveModal] = useState(null); // 'theatre' | 'screen' | 'seats' | null
+  const closeModal = () => setActiveModal(null);
 
   const [selectedTheatre, setSelectedTheatre] = useState(null);
   const [selectedScreen, setSelectedScreen] = useState(null);
@@ -44,7 +44,6 @@ export const AdminTheatresPage = () => {
     register: registerTheatre,
     handleSubmit: handleTheatreSubmit,
     reset: resetTheatre,
-    setValue: setTheatreValue,
     formState: { errors: theatreErrors },
   } = useForm({
     resolver: zodResolver(theatreSchema),
@@ -77,27 +76,22 @@ export const AdminTheatresPage = () => {
   });
 
   const fetchTheatres = async () => {
-    setLoading(true);
     try {
-      const res = await theatreApi.getTheatres();
-      const list = res.content || res || [];
+      const list = unwrapList(await theatreApi.getTheatres());
       setTheatres(list);
 
-      // Fetch screens per theatre
-      const map = {};
-      for (const t of list) {
-        try {
-          const scs = await theatreApi.getTheatreScreens(t.id);
-          map[t.id] = scs.content || scs || [];
-        } catch (e) {
-          map[t.id] = [];
-        }
-      }
-      setScreensMap(map);
-    } catch (err) {
+      const entries = await Promise.all(
+        list.map(async (t) => {
+          try {
+            return [t.id, unwrapList(await theatreApi.getTheatreScreens(t.id))];
+          } catch {
+            return [t.id, []];
+          }
+        })
+      );
+      setScreensMap(Object.fromEntries(entries));
+    } catch {
       toast.error('Failed to fetch theatres');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -107,29 +101,31 @@ export const AdminTheatresPage = () => {
 
   const handleOpenAddTheatre = () => {
     setEditingTheatre(null);
-    resetTheatre();
-    setIsTheatreModalOpen(true);
+    resetTheatre({ name: '', address: '', city: '', facilitiesStr: '' });
+    setActiveModal('theatre');
   };
 
   const handleOpenEditTheatre = (t) => {
     setEditingTheatre(t);
-    setTheatreValue('name', t.name);
-    setTheatreValue('address', t.address);
-    setTheatreValue('city', t.city);
-    setTheatreValue('facilitiesStr', t.facilities ? t.facilities.join(', ') : '');
-    setIsTheatreModalOpen(true);
+    resetTheatre({
+      name: t.name,
+      address: t.address,
+      city: t.city,
+      facilitiesStr: t.facilities ? t.facilities.join(', ') : '',
+    });
+    setActiveModal('theatre');
   };
 
   const handleOpenAddScreen = (t) => {
     setSelectedTheatre(t);
     resetScreen();
-    setIsScreenModalOpen(true);
+    setActiveModal('screen');
   };
 
   const handleOpenConfigureSeats = (sc) => {
     setSelectedScreen(sc);
     resetSeats();
-    setIsSeatsModalOpen(true);
+    setActiveModal('seats');
   };
 
   const onTheatreSubmit = async (data) => {
@@ -145,7 +141,7 @@ export const AdminTheatresPage = () => {
         await theatreApi.createTheatre({ ...data, facilities });
         toast.success('Theatre created successfully!');
       }
-      setIsTheatreModalOpen(false);
+      closeModal();
       fetchTheatres();
     } catch (err) {
       toast.error(err.message);
@@ -156,7 +152,7 @@ export const AdminTheatresPage = () => {
     try {
       await theatreApi.addScreenToTheatre(selectedTheatre.id, data);
       toast.success(`Screen "${data.name}" added to ${selectedTheatre.name}!`);
-      setIsScreenModalOpen(false);
+      closeModal();
       fetchTheatres();
     } catch (err) {
       toast.error(err.message);
@@ -172,7 +168,7 @@ export const AdminTheatresPage = () => {
         seatType: data.seatType,
       });
       toast.success(`Created ${rows.length * data.columnsPerRow} seats for ${selectedScreen.name}!`);
-      setIsSeatsModalOpen(false);
+      closeModal();
     } catch (err) {
       toast.error(err.message);
     }
@@ -199,7 +195,7 @@ export const AdminTheatresPage = () => {
             <Building2 className="w-8 h-8 text-amber-400 mr-3" /> Admin — Theatres, Screens & Seats
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Create multiplexes (2.10), add screens (2.13), and configure seat layouts (2.17)
+            Create multiplexes, add screens, and configure seat layouts
           </p>
         </div>
 
@@ -294,184 +290,98 @@ export const AdminTheatresPage = () => {
         })}
       </div>
 
-      {/* Theatre Modal (POST /api/theatres) */}
+      {/* Theatre Modal */}
       <Modal
-        isOpen={isTheatreModalOpen}
-        onClose={() => setIsTheatreModalOpen(false)}
-        title={editingTheatre ? 'Edit Theatre' : 'Add New Theatre (POST /api/theatres)'}
+        isOpen={activeModal === 'theatre'}
+        onClose={closeModal}
+        title={editingTheatre ? 'Edit Theatre' : 'Add New Theatre'}
       >
         <form onSubmit={handleTheatreSubmit(onTheatreSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Theatre Name</label>
-            <input
-              {...registerTheatre('name')}
-              placeholder="e.g. PVR Cinemas"
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-            />
-            {theatreErrors.name && <p className="text-xs text-red-400 mt-1">{theatreErrors.name.message}</p>}
-          </div>
+          <FormField label="Theatre Name" error={theatreErrors.name?.message}>
+            <input {...registerTheatre('name')} placeholder="e.g. PVR Cinemas" className={inputClass('amber')} />
+          </FormField>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">City</label>
-              <input
-                {...registerTheatre('city')}
-                placeholder="Surat"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Facilities (Comma Separated)</label>
-              <input
-                {...registerTheatre('facilitiesStr')}
-                placeholder="Dolby Atmos, Parking, Recliner"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
-            </div>
+            <FormField label="City">
+              <input {...registerTheatre('city')} placeholder="Surat" className={inputClass('amber')} />
+            </FormField>
+            <FormField label="Facilities (Comma Separated)">
+              <input {...registerTheatre('facilitiesStr')} placeholder="Dolby Atmos, Parking, Recliner" className={inputClass('amber')} />
+            </FormField>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Address</label>
-            <textarea
-              rows={2}
-              {...registerTheatre('address')}
-              placeholder="CG Road, Surat, Gujarat"
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-            />
-          </div>
+          <FormField label="Address">
+            <textarea rows={2} {...registerTheatre('address')} placeholder="CG Road, Surat, Gujarat" className={inputClass('amber')} />
+          </FormField>
 
-          <div className="pt-2 flex justify-end space-x-3">
-            <button
-              type="button"
-              onClick={() => setIsTheatreModalOpen(false)}
-              className="px-4 py-2 bg-slate-800 text-slate-300 text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs rounded-xl"
-            >
-              Save Theatre
-            </button>
-          </div>
+          <ModalActions
+            onCancel={closeModal}
+            submitLabel="Save Theatre"
+            submitClassName="bg-amber-500 hover:bg-amber-400 text-black font-extrabold"
+          />
         </form>
       </Modal>
 
-      {/* Screen Modal (POST /api/theatres/{theatreId}/screens) */}
+      {/* Screen Modal */}
       <Modal
-        isOpen={isScreenModalOpen}
-        onClose={() => setIsScreenModalOpen(false)}
-        title={`Add Screen to ${selectedTheatre?.name} (POST /api/theatres/${selectedTheatre?.id}/screens)`}
+        isOpen={activeModal === 'screen'}
+        onClose={closeModal}
+        title={`Add Screen to ${selectedTheatre?.name || 'Theatre'}`}
       >
         <form onSubmit={handleScreenSubmit(onScreenSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Screen Name</label>
-            <input
-              {...registerScreen('name')}
-              placeholder="Screen 1"
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-            />
-          </div>
+          <FormField label="Screen Name">
+            <input {...registerScreen('name')} placeholder="Screen 1" className={inputClass('amber')} />
+          </FormField>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Screen Type</label>
-              <input
-                {...registerScreen('screenType')}
-                placeholder="NORMAL / PREMIUM"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Total Capacity Seats</label>
-              <input
-                type="number"
-                {...registerScreen('totalSeats')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
-            </div>
+            <FormField label="Screen Type">
+              <input {...registerScreen('screenType')} placeholder="NORMAL / PREMIUM" className={inputClass('amber')} />
+            </FormField>
+            <FormField label="Total Capacity Seats">
+              <input type="number" {...registerScreen('totalSeats')} className={inputClass('amber')} />
+            </FormField>
           </div>
 
-          <div className="pt-2 flex justify-end space-x-3">
-            <button
-              type="button"
-              onClick={() => setIsScreenModalOpen(false)}
-              className="px-4 py-2 bg-slate-800 text-slate-300 text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs rounded-xl"
-            >
-              Create Screen
-            </button>
-          </div>
+          <ModalActions
+            onCancel={closeModal}
+            submitLabel="Create Screen"
+            submitClassName="bg-amber-500 hover:bg-amber-400 text-black font-extrabold"
+          />
         </form>
       </Modal>
 
-      {/* Seat Layout Configuration Modal (POST /api/screens/{screenId}/seats) */}
+      {/* Seat Layout Configuration Modal */}
       <Modal
-        isOpen={isSeatsModalOpen}
-        onClose={() => setIsSeatsModalOpen(false)}
-        title={`Configure Seats for ${selectedScreen?.name} (POST /api/screens/${selectedScreen?.id}/seats)`}
+        isOpen={activeModal === 'seats'}
+        onClose={closeModal}
+        title={`Configure Seats for ${selectedScreen?.name || 'Screen'}`}
       >
         <form onSubmit={handleSeatsSubmit(onSeatsSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Auditorium Rows (Comma Separated)</label>
+          <FormField label="Auditorium Rows (Comma Separated)">
             <input
               {...registerSeats('rowsStr')}
               placeholder="A, B, C, D, E, F, G, H, I, J"
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
+              className={`${inputClass('amber')} font-mono`}
             />
-          </div>
+          </FormField>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Columns Per Row</label>
-              <input
-                type="number"
-                {...registerSeats('columnsPerRow')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Seat Type</label>
-              <select
-                {...registerSeats('seatType')}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-              >
+            <FormField label="Columns Per Row">
+              <input type="number" {...registerSeats('columnsPerRow')} className={inputClass('amber')} />
+            </FormField>
+            <FormField label="Seat Type">
+              <select {...registerSeats('seatType')} className={inputClass('amber')}>
                 <option value="NORMAL">NORMAL</option>
                 <option value="PREMIUM">PREMIUM</option>
               </select>
-            </div>
+            </FormField>
           </div>
 
-          <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-400">
-            <p className="font-semibold text-white">API Payload Preview:</p>
-            <code className="text-[11px] text-amber-300 block mt-1">
-              POST /api/screens/{selectedScreen?.id}/seats <br />
-              &#123; "rows": ["A", "B", "C"], "columnsPerRow": 10, "seatType": "NORMAL" &#125;
-            </code>
-          </div>
-
-          <div className="pt-2 flex justify-end space-x-3">
-            <button
-              type="button"
-              onClick={() => setIsSeatsModalOpen(false)}
-              className="px-4 py-2 bg-slate-800 text-slate-300 text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs rounded-xl"
-            >
-              Generate Seats Matrix
-            </button>
-          </div>
+          <ModalActions
+            onCancel={closeModal}
+            submitLabel="Generate Seats Matrix"
+            submitClassName="bg-amber-500 hover:bg-amber-400 text-black font-extrabold"
+          />
         </form>
       </Modal>
 

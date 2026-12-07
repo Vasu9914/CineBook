@@ -4,6 +4,11 @@ import { Film, Search, Bell, User, LogOut, Shield, Ticket, Menu, X, ChevronDown 
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from '../store/useNotificationStore';
 
+const navClass = (active) =>
+  `px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
+    active ? 'text-white bg-slate-800/80 shadow-inner' : 'text-slate-300 hover:text-white hover:bg-slate-800/40'
+  }`;
+
 export const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuthStore();
   const { unreadCount, fetchNotifications } = useNotificationStore();
@@ -14,9 +19,7 @@ export const Navbar = () => {
   const location = useLocation();
 
   useEffect(() => {
-    if (isAuthenticated && user?.id) {
-      fetchNotifications(user.id);
-    }
+    if (isAuthenticated && user?.id) fetchNotifications(user.id);
   }, [isAuthenticated, user, fetchNotifications]);
 
   const handleSearch = (e) => {
@@ -29,96 +32,72 @@ export const Navbar = () => {
   const handleLogout = () => {
     logout();
     setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
     navigate('/login');
   };
 
-  const isActive = (path) => location.pathname === path;
+  const navLinks = [
+    { to: '/', label: 'Movies', active: location.pathname === '/' || location.pathname.startsWith('/movies') },
+    { to: '/#theatres', label: 'Theatres', active: location.pathname === '/theatres' },
+    ...(isAuthenticated ? [{ to: '/my-bookings', label: 'My Bookings', active: location.pathname === '/my-bookings' }] : []),
+  ];
+
+  const profileMenuItems = [
+    { to: '/profile', label: 'Profile & Security', icon: User, className: 'text-slate-300 hover:bg-slate-800 hover:text-white' },
+    { to: '/my-bookings', label: 'My Bookings', icon: Ticket, className: 'text-slate-300 hover:bg-slate-800 hover:text-white' },
+    { to: '/admin', label: 'Admin Dashboard', icon: Shield, className: 'text-amber-400 hover:bg-amber-500/10' },
+  ];
 
   return (
-    <nav className="bg-[#0b0f19]/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-50 text-slate-100 shadow-xl">
+    <nav className="bg-[#09090b]/90 backdrop-blur-md border-b border-white/10 sticky top-0 z-50 text-zinc-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          
-          {/* Logo & Main Nav */}
           <div className="flex items-center space-x-8">
-            <Link to="/" className="flex items-center space-x-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-red-600 to-red-500 flex items-center justify-center shadow-lg shadow-red-900/40 group-hover:scale-105 transition-transform duration-200">
-                <Film className="w-5 h-5 text-white" />
+            <Link to="/" className="flex items-center space-x-2.5">
+              <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center">
+                <Film className="w-4 h-4 text-white" />
               </div>
-              <span className="text-xl font-bold tracking-tight text-white flex items-center">
+              <span className="text-lg font-bold tracking-tight text-white">
                 Cine<span className="text-red-500">Book</span>
               </span>
             </Link>
 
-            {/* Desktop Navigation Links */}
             <div className="hidden md:flex items-center space-x-1">
-              <Link
-                to="/"
-                className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  isActive('/') || location.pathname.startsWith('/movies')
-                    ? 'text-white bg-slate-800/80 shadow-inner'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800/40'
-                }`}
-              >
-                Movies
-              </Link>
-              <Link
-                to="/#theatres"
-                className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  isActive('/theatres')
-                    ? 'text-white bg-slate-800/80 shadow-inner'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800/40'
-                }`}
-              >
-                Theatres
-              </Link>
-              {isAuthenticated && (
-                <Link
-                  to="/my-bookings"
-                  className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive('/my-bookings')
-                      ? 'text-white bg-slate-800/80 shadow-inner'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800/40'
-                  }`}
-                >
-                  My Bookings
+              {navLinks.map(({ to, label, active }) => (
+                <Link key={to} to={to} className={navClass(active)}>
+                  {label}
                 </Link>
-              )}
+              ))}
             </div>
           </div>
 
-          {/* Search Bar & User Actions */}
           <div className="hidden md:flex items-center space-x-4">
-            
-            {/* Search Input */}
             <form onSubmit={handleSearch} className="relative">
               <input
                 type="text"
                 placeholder="Search movies, genre..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-56 lg:w-64 bg-slate-900/90 border border-slate-700/80 text-sm text-slate-100 placeholder-slate-400 rounded-full pl-9 pr-4 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500 transition-all"
+                className="w-56 lg:w-64 bg-zinc-900 border border-white/10 text-sm text-zinc-100 placeholder-zinc-500 rounded-lg pl-9 pr-4 py-1.5 focus:outline-none focus:border-white/30 transition-colors"
               />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
             </form>
 
-            {/* Notification Bell */}
             {isAuthenticated && (
               <Link
                 to="/notifications"
-                className="relative p-2 rounded-full text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+                className="relative p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
                 title="Notifications"
               >
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+                  <span className="absolute top-1 right-1 w-4 h-4 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </Link>
             )}
 
-            {/* User Dropdown / Auth Buttons */}
             {isAuthenticated ? (
               <div className="relative">
                 <button
@@ -134,7 +113,6 @@ export const Navbar = () => {
                   <ChevronDown className="w-4 h-4 text-slate-400" />
                 </button>
 
-                {/* Dropdown Menu */}
                 {isProfileMenuOpen && (
                   <div
                     className="absolute right-0 mt-2 w-52 bg-[#121824] border border-slate-700 rounded-xl shadow-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
@@ -145,33 +123,18 @@ export const Navbar = () => {
                       <p className="text-sm font-semibold text-white truncate">{user?.email}</p>
                     </div>
 
-                    <Link
-                      to="/profile"
-                      onClick={() => setIsProfileMenuOpen(false)}
-                      className="flex items-center px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
-                    >
-                      <User className="w-4 h-4 mr-2.5 text-slate-400" /> Profile & Security
-                    </Link>
-
-                    <Link
-                      to="/my-bookings"
-                      onClick={() => setIsProfileMenuOpen(false)}
-                      className="flex items-center px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
-                    >
-                      <Ticket className="w-4 h-4 mr-2.5 text-slate-400" /> My Bookings
-                    </Link>
-
-                    {(user?.role === 'ADMIN' || true) && (
+                    {profileMenuItems.map(({ to, label, icon: Icon, className }) => (
                       <Link
-                        to="/admin"
+                        key={to}
+                        to={to}
                         onClick={() => setIsProfileMenuOpen(false)}
-                        className="flex items-center px-4 py-2 text-sm text-amber-400 hover:bg-amber-500/10 transition-colors"
+                        className={`flex items-center px-4 py-2 text-sm transition-colors ${className}`}
                       >
-                        <Shield className="w-4 h-4 mr-2.5 text-amber-400" /> Admin Dashboard
+                        <Icon className="w-4 h-4 mr-2.5" /> {label}
                       </Link>
-                    )}
+                    ))}
 
-                    <div className="border-t border-slate-800 my-1"></div>
+                    <div className="border-t border-slate-800 my-1" />
 
                     <button
                       onClick={handleLogout}
@@ -184,10 +147,7 @@ export const Navbar = () => {
               </div>
             ) : (
               <div className="flex items-center space-x-3">
-                <Link
-                  to="/login"
-                  className="px-4 py-1.5 text-sm font-medium text-slate-300 hover:text-white transition-colors"
-                >
+                <Link to="/login" className="px-4 py-1.5 text-sm font-medium text-slate-300 hover:text-white transition-colors">
                   Sign In
                 </Link>
                 <Link
@@ -200,7 +160,6 @@ export const Navbar = () => {
             )}
           </div>
 
-          {/* Mobile menu button */}
           <div className="flex md:hidden items-center space-x-2">
             {isAuthenticated && (
               <Link to="/notifications" className="relative p-2 text-slate-300">
@@ -222,7 +181,6 @@ export const Navbar = () => {
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
       {isMobileMenuOpen && (
         <div className="md:hidden bg-[#0e1422] border-b border-slate-800 px-4 pt-2 pb-4 space-y-3">
           <form onSubmit={handleSearch} className="relative">
@@ -246,32 +204,20 @@ export const Navbar = () => {
 
           {isAuthenticated ? (
             <>
-              <Link
-                to="/my-bookings"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-md text-base font-medium text-slate-200 hover:bg-slate-800"
-              >
-                My Bookings
-              </Link>
-              <Link
-                to="/profile"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-md text-base font-medium text-slate-200 hover:bg-slate-800"
-              >
-                Profile Settings
-              </Link>
-              <Link
-                to="/admin"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-md text-base font-medium text-amber-400 hover:bg-slate-800"
-              >
-                Admin Dashboard
-              </Link>
+              {profileMenuItems.map(({ to, label }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`block px-3 py-2 rounded-md text-base font-medium hover:bg-slate-800 ${
+                    to === '/admin' ? 'text-amber-400' : 'text-slate-200'
+                  }`}
+                >
+                  {label}
+                </Link>
+              ))}
               <button
-                onClick={() => {
-                  handleLogout();
-                  setIsMobileMenuOpen(false);
-                }}
+                onClick={handleLogout}
                 className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-red-400 hover:bg-slate-800"
               >
                 Sign Out

@@ -1,34 +1,29 @@
-import { bookingClient } from './axiosInstances';
+import { apiClient, mapListResponse } from './axiosInstances';
 import { getStoredUser } from '../utils/tokenUtils';
+import { showApi } from './showApi';
+
+const DEFAULT_POSTER = 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80';
+
+const ROWS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
 export const normalizeSeat = (s, idx = 0) => {
   if (!s) return s;
-  
+
+  const rawId = s.screenSeatId ?? s.id ?? idx + 1;
   let seatNumber = s.seatNumber;
   let rowName = s.rowLabel || s.rowName;
   let columnNumber = s.columnNumber;
 
-  const rawId = s.screenSeatId !== undefined && s.screenSeatId !== null ? s.screenSeatId : (s.id || idx + 1);
-
-  if (typeof rawId === 'string' && rawId.match(/^[A-Z]\d+$/)) {
+  if (typeof rawId === 'string' && /^[A-Z]\d+$/.test(rawId)) {
     seatNumber = rawId;
     rowName = rawId[0];
-    columnNumber = parseInt(rawId.substring(1), 10);
+    columnNumber = parseInt(rawId.slice(1), 10);
   } else {
     const seatIndex = (typeof rawId === 'number' ? rawId : idx + 1) - 1;
-    const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
-    const colsPerRow = 10;
-    
-    const rIdx = Math.floor(seatIndex / colsPerRow) % rows.length;
-    const cIdx = (seatIndex % colsPerRow) + 1;
-
-    rowName = rowName || rows[rIdx];
-    columnNumber = columnNumber || cIdx;
+    rowName = rowName || ROWS[Math.floor(seatIndex / 10) % ROWS.length];
+    columnNumber = columnNumber || (seatIndex % 10) + 1;
     seatNumber = seatNumber || `${rowName}${columnNumber}`;
   }
-
-  const category = s.seatType || s.category || (rowName >= 'I' ? 'PREMIUM' : 'STANDARD');
-  const price = s.price || 150.00;
 
   return {
     id: s.id || idx + 1,
@@ -36,132 +31,124 @@ export const normalizeSeat = (s, idx = 0) => {
     seatNumber,
     rowName,
     columnNumber,
-    category,
-    price,
+    category: s.seatType || s.category || (rowName >= 'I' ? 'PREMIUM' : 'STANDARD'),
+    price: s.price || 150.0,
     status: s.status || 'AVAILABLE',
-    reservedUntil: s.reservedUntil || null
+    reservedUntil: s.reservedUntil || null,
   };
 };
 
+const getCurrentUserId = (overrideId) => Number(overrideId || getStoredUser()?.id || 1);
+
 export const bookingApi = {
   getShowSeatsAvailability: async (showId) => {
-    console.log(`📡 [Booking API] GET http://localhost:8083/api/shows/${showId}/seats`);
-    const res = await bookingClient.get(`/api/shows/${showId}/seats`);
-    const raw = res.data;
-    if (Array.isArray(raw)) {
-      return raw.map((s, idx) => normalizeSeat(s, idx));
-    } else if (raw && Array.isArray(raw.content)) {
-      return raw.content.map((s, idx) => normalizeSeat(s, idx));
-    }
-    return raw;
+    const { data } = await apiClient.get(`/api/shows/${showId}/seats`);
+    return mapListResponse(data, normalizeSeat);
   },
 
   holdSeats: async (showId, seatNumbersOrIds) => {
-    const user = getStoredUser() || { id: 1 };
-    const userId = Number(user.id || 1);
+    const seatIds = seatNumbersOrIds.map((s, idx) =>
+      typeof s === 'number' ? s : Number(s?.id || s?.screenSeatId || idx + 1)
+    );
+    const payload = { showId: Number(showId), seatIds, userId: getCurrentUserId() };
 
-    const seatIds = seatNumbersOrIds.map((s, idx) => {
-      if (typeof s === 'number') return s;
-      if (typeof s === 'object' && s !== null) return Number(s.id || s.screenSeatId || idx + 1);
-      return idx + 1;
-    });
-
-    const payload = {
-      showId: Number(showId),
-      seatIds: seatIds,
-      userId: userId
-    };
-
-    console.log('📡 [Booking API] POST http://localhost:8083/api/bookings/holds', payload);
     try {
-      const res = await bookingClient.post('/api/bookings/holds', payload);
-      return res.data;
-    } catch (err) {
-      console.log(`📡 [Booking API Fallback] POST http://localhost:8083/api/shows/${showId}/holds`);
-      const res = await bookingClient.post(`/api/shows/${showId}/holds`, { seatIds });
-      return res.data;
+      return (await apiClient.post('/api/bookings/holds', payload)).data;
+    } catch {
+      return (await apiClient.post(`/api/shows/${showId}/holds`, { seatIds })).data;
     }
   },
 
-  checkHold: async (holdReference) => {
-    console.log(`📡 [Booking API] GET http://localhost:8083/api/bookings/holds/${holdReference}`);
-    const res = await bookingClient.get(`/api/bookings/holds/${holdReference}`);
-    return res.data;
-  },
+  checkHold: async (holdReference) => (await apiClient.get(`/api/bookings/holds/${holdReference}`)).data,
 
-  releaseHold: async (holdReference) => {
-    console.log(`📡 [Booking API] DELETE http://localhost:8083/api/bookings/holds/${holdReference}`);
-    const res = await bookingClient.delete(`/api/bookings/holds/${holdReference}`);
-    return res.data;
-  },
+  releaseHold: async (holdReference) => (await apiClient.delete(`/api/bookings/holds/${holdReference}`)).data,
 
   createBooking: async (bookingData) => {
-    const user = getStoredUser() || { id: 1 };
-    const currentUserId = user.id || 1;
-    const headers = { 'X-User-Id': currentUserId };
-
     let seatIds = Array.isArray(bookingData.seatIds) ? bookingData.seatIds : [];
     if (seatIds.length === 0 && Array.isArray(bookingData.seatNumbers)) {
       seatIds = bookingData.seatNumbers.map((s, idx) => {
         const num = parseInt(String(s).replace(/\D/g, ''), 10);
-        return isNaN(num) || num === 0 ? idx + 1 : num;
+        return Number.isNaN(num) || num === 0 ? idx + 1 : num;
       });
     }
 
     const payload = {
       holdReference: bookingData.holdReference || `HOLD-${Date.now()}`,
       showId: Number(bookingData.showId || 1),
-      seatIds: seatIds,
-      currency: bookingData.currency || 'INR'
+      seatIds,
+      currency: bookingData.currency || 'INR',
     };
-
-    console.log(`📡 [Booking API] POST http://localhost:8083/api/bookings (X-User-Id: ${currentUserId})`, payload);
-    const res = await bookingClient.post('/api/bookings', payload, { headers });
-    return res.data;
+    return (await apiClient.post('/api/bookings', payload)).data;
   },
 
-  getBookingByRef: async (bookingReference) => {
-    const user = getStoredUser() || { id: 1 };
-    const headers = { 'X-User-Id': user.id || 1 };
-    console.log(`📡 [Booking API] GET http://localhost:8083/api/bookings/${bookingReference} (X-User-Id: ${user.id || 1})`);
-    const res = await bookingClient.get(`/api/bookings/${bookingReference}`, { headers });
-    return res.data;
-  },
+  getBookingByRef: async (bookingReference) => (await apiClient.get(`/api/bookings/${bookingReference}`)).data,
 
-  getUserBookings: async (userId = 1, page = 0, size = 20) => {
-    const user = getStoredUser();
-    const currentUserId = userId || user?.id || 1;
-    console.log(`📡 [Booking API] GET http://localhost:8083/api/bookings/me?page=${page}&size=${size} (X-User-Id: ${currentUserId})`);
-    const headers = { 'X-User-Id': currentUserId };
-    const res = await bookingClient.get(`/api/bookings/me?page=${page}&size=${size}`, { headers });
-    return res.data;
-  },
+  getUserBookings: async (userId = 1, page = 0, size = 20) =>
+    (await apiClient.get(`/api/bookings/me?page=${page}&size=${size}`, {
+      headers: { 'X-User-Id': getCurrentUserId(userId) },
+    })).data,
 
-  confirmBooking: async (bookingReference) => {
-    const user = getStoredUser() || { id: 1 };
-    const headers = { 'X-User-Id': user.id || 1 };
-    console.log(`📡 [Booking API] POST http://localhost:8083/api/bookings/${bookingReference}/confirm`);
-    const res = await bookingClient.post(`/api/bookings/${bookingReference}/confirm`, {}, { headers });
-    return res.data;
-  },
+  confirmBooking: async (bookingReference) =>
+    (await apiClient.post(`/api/bookings/${bookingReference}/confirm`, {})).data,
 
-  cancelBooking: async (bookingReference) => {
-    const user = getStoredUser() || { id: 1 };
-    const headers = { 'X-User-Id': user.id || 1 };
-    console.log(`📡 [Booking API] POST http://localhost:8083/api/bookings/${bookingReference}/cancel`);
-    const res = await bookingClient.post(`/api/bookings/${bookingReference}/cancel`, {}, { headers });
-    return res.data || { success: true };
-  },
+  cancelBooking: async (bookingReference) =>
+    (await apiClient.post(`/api/bookings/${bookingReference}/cancel`, {})).data || { success: true },
 
-  getBookingSeats: async (bookingReference) => {
-    console.log(`📡 [Booking API] GET http://localhost:8083/api/bookings/${bookingReference}/seats`);
-    const res = await bookingClient.get(`/api/bookings/${bookingReference}/seats`);
-    return res.data;
-  },
+  getBookingSeats: async (bookingReference) =>
+    (await apiClient.get(`/api/bookings/${bookingReference}/seats`)).data,
 
-  getShowSeatSummary: async (showId) => {
-    console.log(`📡 [Booking API] GET http://localhost:8083/api/admin/shows/${showId}/seats/summary`);
-    const res = await bookingClient.get(`/api/admin/shows/${showId}/seats/summary`);
-    return res.data;
+  getShowSeatSummary: async (showId) =>
+    (await apiClient.get(`/api/admin/shows/${showId}/seats/summary`)).data,
+};
+
+export const enrichBooking = async (b, { fallbackShow, fallbackSeats, bookingRef } = {}) => {
+  const ref = bookingRef || b.bookingReference;
+  let movieTitle = b.movieTitle || fallbackShow?.movieTitle;
+  let moviePoster = b.moviePoster || fallbackShow?.moviePoster;
+  let theatreName = b.theatreName || fallbackShow?.theatreName;
+  let screenName = b.screenName || fallbackShow?.screenName;
+  let showDate = b.showDate || fallbackShow?.date;
+  let showTime = b.showTime || fallbackShow?.startTime;
+  let seatNumbers = b.seatNumbers || fallbackSeats;
+
+  if (b.showId && (!movieTitle || !theatreName || !showDate)) {
+    try {
+      const show = await showApi.getShowById(b.showId);
+      if (show) {
+        movieTitle = show.movieTitle || show.movie?.title || movieTitle;
+        moviePoster = show.moviePoster || show.movie?.posterUrl || moviePoster;
+        theatreName = show.theatreName || show.screen?.theatre?.name || theatreName;
+        screenName = show.screenName || show.screen?.name || screenName;
+        showDate = show.date || showDate;
+        showTime = show.startTime || showTime;
+      }
+    } catch {
+      console.warn('Could not fetch live show details for booking:', ref || b.showId);
+    }
   }
+
+  if (ref && (!Array.isArray(seatNumbers) || seatNumbers.length === 0)) {
+    try {
+      const seats = await bookingApi.getBookingSeats(ref);
+      if (Array.isArray(seats) && seats.length > 0) {
+        seatNumbers = seats
+          .map((s) => s.seatNumber || `${s.row || ''}${s.column || ''}` || (s.showSeatId ? `Seat #${s.showSeatId}` : `Seat #${s.id}`))
+          .filter(Boolean);
+      }
+    } catch {
+      console.warn('Could not fetch live seat details for booking:', ref);
+    }
+  }
+
+  return {
+    ...b,
+    totalPrice: b.totalAmount !== undefined ? b.totalAmount : (b.totalPrice || 0),
+    movieTitle: movieTitle || (b.showId ? `Show #${b.showId}` : 'Movie Ticket'),
+    moviePoster: moviePoster || DEFAULT_POSTER,
+    theatreName: theatreName || 'Cinema Multiplex',
+    screenName: screenName || 'Screen 1',
+    showDate: showDate || (b.createdAt ? b.createdAt.split('T')[0] : ''),
+    showTime: showTime || (b.createdAt ? b.createdAt.split('T')[1]?.substring(0, 5) : ''),
+    seatNumbers: Array.isArray(seatNumbers) ? seatNumbers : [],
+  };
 };

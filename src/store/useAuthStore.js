@@ -1,70 +1,65 @@
-
-
 import { create } from 'zustand';
-import { getToken, setToken, getStoredUser, setStoredUser, removeToken } from '../utils/tokenUtils';
+import { getStoredUser, getToken, removeToken } from '../utils/tokenUtils';
 import { authApi } from '../api/authApi';
 
-export const useAuthStore = create((set, get) => ({
+const runAuthAction = async (set, action, fallbackMessage) => {
+  set({ isLoading: true, error: null });
+  try {
+    return await action();
+  } catch (err) {
+    const message = err.response?.data?.message || err.message || fallbackMessage;
+    set({ error: message, isLoading: false });
+    throw new Error(message);
+  }
+};
+
+export const useAuthStore = create((set) => ({
   user: getStoredUser(),
   token: getToken(),
   isAuthenticated: Boolean(getToken() || getStoredUser()),
   isLoading: false,
   error: null,
 
-  login: async (credentials) => {
-    set({ isLoading: true, error: null });
-    try {
-      const data = await authApi.login(credentials);
-      set({
-        token: data.token,
-        user: data.user,
-        isAuthenticated: true,
-        isLoading: false
-      });
-      return data;
-    } catch (err) {
-      set({ error: err.message || 'Login failed', isLoading: false });
-      throw err;
-    }
-  },
+  login: (credentials) =>
+    runAuthAction(
+      set,
+      async () => {
+        const data = await authApi.login(credentials);
+        set({ token: data.token, user: data.user, isAuthenticated: true, isLoading: false });
+        return data;
+      },
+      'Login failed'
+    ),
 
-  register: async (userData) => {
-    set({ isLoading: true, error: null });
-    try {
-      const data = await authApi.register(userData);
-      set({
-        token: data.token,
-        user: data.user,
-        isAuthenticated: true,
-        isLoading: false
-      });
-      return data;
-    } catch (err) {
-      set({ error: err.message || 'Registration failed', isLoading: false });
-      throw err;
-    }
-  },
+  register: (userData) =>
+    runAuthAction(
+      set,
+      async () => {
+        const data = await authApi.register(userData);
+        set({ token: data.token, user: data.user, isAuthenticated: true, isLoading: false });
+        return data;
+      },
+      'Registration failed'
+    ),
 
   logout: () => {
     removeToken();
     set({ user: null, token: null, isAuthenticated: false });
   },
 
-  updateProfile: async (data) => {
-    set({ isLoading: true, error: null });
-    try {
-      const updatedUser = await authApi.updateProfile(data);
-      set({ user: updatedUser, isLoading: false });
-      return updatedUser;
-    } catch (err) {
-      set({ error: err.message || 'Profile update failed', isLoading: false });
-      throw err;
-    }
-  },
+  updateProfile: (data) =>
+    runAuthAction(
+      set,
+      async () => {
+        const updatedUser = await authApi.updateProfile(data);
+        set({ user: updatedUser, isLoading: false });
+        return updatedUser;
+      },
+      'Profile update failed'
+    ),
 
   checkAuth: async () => {
-    const token = getToken();
-    if (!token) {
+    if (!getToken()) {
       set({ isAuthenticated: false, user: null });
       return;
     }
@@ -74,5 +69,5 @@ export const useAuthStore = create((set, get) => ({
     } catch (err) {
       console.warn('Check auth failed:', err.message);
     }
-  }
+  },
 }));

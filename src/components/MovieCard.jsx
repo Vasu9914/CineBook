@@ -1,66 +1,59 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Clock, Ticket } from 'lucide-react';
+import { Star, Clock, ArrowUpRight } from 'lucide-react';
 
-export const MovieCard = ({ movie }) => {
-  return (
-    <div className="group relative bg-[#121824] rounded-2xl overflow-hidden border border-slate-800/80 shadow-lg hover:shadow-2xl hover:shadow-red-950/30 hover:border-slate-700 transition-all duration-300 flex flex-col h-full">
-      {/* Poster Container */}
-      <div className="relative aspect-[2/3] w-full overflow-hidden bg-slate-900">
-        <img
-          src={movie.posterUrl || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80'}
-          alt={movie.title}
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-          loading="lazy"
-        />
+const DEFAULT_POSTER = 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80';
 
-        {/* Rating Badge */}
-        {movie.rating ? (
-          <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-amber-500/40 flex items-center space-x-1 shadow-md">
-            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-            <span className="text-xs font-bold text-amber-300">{movie.rating}</span>
-          </div>
-        ) : (
-          <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-emerald-500/40 flex items-center space-x-1 shadow-md">
-            <span className="text-[10px] font-bold text-emerald-300 uppercase">{movie.status || 'ACTIVE'}</span>
-          </div>
-        )}
+export const MovieCard = ({ movie }) => (
+  <Link
+    to={`/movies/${movie.id}`}
+    className="group bg-zinc-900/60 hover:bg-zinc-900 rounded-xl overflow-hidden border border-white/10 hover:border-white/25 transition-all duration-200 flex flex-col h-full"
+  >
+    <div className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-950">
+      <img
+        src={movie.posterUrl || DEFAULT_POSTER}
+        alt={movie.title}
+        className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
+        loading="lazy"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
 
-        {/* Genre Pill */}
-        <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-0.5 rounded-md text-[11px] font-medium text-slate-300 border border-slate-700/60">
-          {movie.genre || 'Sci-Fi'}
+      {movie.rating ? (
+        <div className="absolute top-2.5 right-2.5 bg-black/75 backdrop-blur-sm px-2 py-0.5 rounded-md border border-white/10 flex items-center space-x-1">
+          <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+          <span className="text-xs font-semibold text-white">{movie.rating}</span>
         </div>
+      ) : (
+        <span className="absolute top-2.5 right-2.5 bg-black/75 backdrop-blur-sm px-2 py-0.5 rounded-md border border-emerald-500/30 text-[10px] font-semibold text-emerald-400 uppercase">
+          {movie.status || 'ACTIVE'}
+        </span>
+      )}
 
-        {/* Hover Overlay with Quick Book Button */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b0f19] via-slate-950/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
-          <Link
-            to={`/movies/${movie.id}`}
-            className="w-full py-2.5 px-4 bg-red-600 hover:bg-red-500 text-white font-medium text-xs rounded-xl shadow-lg shadow-red-900/50 flex items-center justify-center space-x-2 transition-transform duration-200 hover:scale-[1.02]"
-          >
-            <Ticket className="w-4 h-4" />
-            <span>Book Tickets</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="p-4 flex flex-col flex-grow justify-between bg-gradient-to-b from-[#121824] to-[#0e131d]">
-        <div>
-          <Link to={`/movies/${movie.id}`}>
-            <h3 className="text-base font-semibold text-white group-hover:text-red-400 transition-colors line-clamp-1">
-              {movie.title}
-            </h3>
-          </Link>
-          <div className="flex items-center space-x-2 text-xs text-slate-400 mt-1.5">
-            <span>{movie.language || 'English'}</span>
-            <span>•</span>
-            <span className="flex items-center">
-              <Clock className="w-3 h-3 mr-1 text-slate-400" />
-              {movie.durationMinutes || 150} min
-            </span>
-          </div>
-        </div>
+      <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+        <span className="bg-black/70 backdrop-blur-sm px-2 py-0.5 rounded text-[11px] font-medium text-zinc-200 border border-white/10 truncate">
+          {movie.genre || 'Cinema'}
+        </span>
+        <span className="bg-black/70 backdrop-blur-sm px-2 py-0.5 rounded text-[11px] font-medium text-zinc-300 border border-white/10 shrink-0">
+          {movie.language || 'English'}
+        </span>
       </div>
     </div>
-  );
-};
+
+    <div className="p-3.5 flex flex-col flex-grow justify-between gap-3">
+      <div>
+        <h3 className="text-sm sm:text-base font-semibold text-white group-hover:text-red-400 transition-colors line-clamp-1">
+          {movie.title}
+        </h3>
+        <div className="flex items-center text-xs text-zinc-400 mt-1">
+          <Clock className="w-3 h-3 mr-1 text-zinc-500" />
+          <span>{movie.durationMinutes || 150} min</span>
+        </div>
+      </div>
+
+      <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs font-semibold text-zinc-300 group-hover:text-white">
+        <span>Book Tickets</span>
+        <ArrowUpRight className="w-4 h-4 text-red-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+      </div>
+    </div>
+  </Link>
+);

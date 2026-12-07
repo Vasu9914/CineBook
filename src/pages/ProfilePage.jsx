@@ -4,8 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuthStore } from '../store/useAuthStore';
 import { authApi } from '../api/authApi';
-import { User, Mail, Phone, Lock, Save, ShieldCheck, KeyRound } from 'lucide-react';
+import { User, Mail, Lock, Save, KeyRound } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { FormField, IconInput } from '../components/FormField';
 
 const profileSchema = z.object({
   name: z.string().min(2, 'Name is required'),
@@ -16,35 +17,10 @@ const passwordSchema = z.object({
   newPassword: z.string().min(6, 'New password must be at least 6 characters'),
 });
 
-import { reviewApi } from '../api/reviewApi';
-import { Star, MessageSquare, Trash2 } from 'lucide-react';
-
 export const ProfilePage = () => {
   const { user, updateProfile } = useAuthStore();
   const [activeTab, setActiveTab] = useState('details');
   const [loading, setLoading] = useState(false);
-
-  const [myReviews, setMyReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
-
-  const fetchMyReviews = async () => {
-    setReviewsLoading(true);
-    try {
-      const data = await reviewApi.getMyReviews();
-      setMyReviews(data.content || data || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setReviewsLoading(false);
-    }
-  };
-
-  const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    if (tab === 'reviews') {
-      fetchMyReviews();
-    }
-  };
 
   const {
     register: registerProfile,
@@ -112,7 +88,7 @@ export const ProfilePage = () => {
       {/* Tabs */}
       <div className="flex border-b border-slate-800 space-x-6 text-sm font-semibold">
         <button
-          onClick={() => handleTabChange('details')}
+          onClick={() => setActiveTab('details')}
           className={`pb-3 transition-colors flex items-center space-x-2 ${
             activeTab === 'details'
               ? 'text-red-500 border-b-2 border-red-500'
@@ -124,7 +100,7 @@ export const ProfilePage = () => {
         </button>
         
         <button
-          onClick={() => handleTabChange('security')}
+          onClick={() => setActiveTab('security')}
           className={`pb-3 transition-colors flex items-center space-x-2 ${
             activeTab === 'security'
               ? 'text-red-500 border-b-2 border-red-500'
@@ -133,18 +109,6 @@ export const ProfilePage = () => {
         >
           <KeyRound className="w-4 h-4" />
           <span>Security & Password</span>
-        </button>
-
-        <button
-          onClick={() => handleTabChange('reviews')}
-          className={`pb-3 transition-colors flex items-center space-x-2 ${
-            activeTab === 'reviews'
-              ? 'text-red-500 border-b-2 border-red-500'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          <MessageSquare className="w-4 h-4" />
-          <span>My Reviews</span>
         </button>
       </div>
 
@@ -155,38 +119,19 @@ export const ProfilePage = () => {
             Personal Details
           </h2>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Full Name (`name`)
-            </label>
-            <div className="relative">
-              <input
-                {...registerProfile('name')}
-                type="text"
-                placeholder="John Doe"
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-2.5 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-            </div>
-            {profileErrors.name && (
-              <p className="mt-1 text-xs text-red-400">{profileErrors.name.message}</p>
-            )}
-          </div>
+          <FormField label="Full Name (`name`)" error={profileErrors.name?.message}>
+            <IconInput icon={User} {...registerProfile('name')} type="text" placeholder="John Doe" />
+          </FormField>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
-              Email Address (Read-only)
-            </label>
-            <div className="relative">
-              <input
-                type="email"
-                disabled
-                value={user?.email || ''}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 text-sm text-slate-500 cursor-not-allowed"
-              />
-              <Mail className="w-4 h-4 text-slate-600 absolute left-3.5 top-3" />
-            </div>
-          </div>
+          <FormField label="Email Address (Read-only)">
+            <IconInput
+              icon={Mail}
+              type="email"
+              disabled
+              value={user?.email || ''}
+              className="!bg-slate-950 !border-slate-800 !text-slate-500 cursor-not-allowed"
+            />
+          </FormField>
 
           <button
             type="submit"
@@ -206,41 +151,13 @@ export const ProfilePage = () => {
             Change Password
           </h2>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              Current Password (`currentPassword`)
-            </label>
-            <div className="relative">
-              <input
-                {...registerPassword('currentPassword')}
-                type="password"
-                placeholder="OldPass123"
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-2.5 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-            </div>
-            {passwordErrors.currentPassword && (
-              <p className="mt-1 text-xs text-red-400">{passwordErrors.currentPassword.message}</p>
-            )}
-          </div>
+          <FormField label="Current Password (`currentPassword`)" error={passwordErrors.currentPassword?.message}>
+            <IconInput icon={Lock} {...registerPassword('currentPassword')} type="password" placeholder="OldPass123" />
+          </FormField>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-              New Password
-            </label>
-            <div className="relative">
-              <input
-                {...registerPassword('newPassword')}
-                type="password"
-                placeholder="••••••••"
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-2.5 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-            </div>
-            {passwordErrors.newPassword && (
-              <p className="mt-1 text-xs text-red-400">{passwordErrors.newPassword.message}</p>
-            )}
-          </div>
+          <FormField label="New Password" error={passwordErrors.newPassword?.message}>
+            <IconInput icon={Lock} {...registerPassword('newPassword')} type="password" placeholder="••••••••" />
+          </FormField>
 
           <button
             type="submit"
@@ -252,44 +169,6 @@ export const ProfilePage = () => {
           </button>
         </form>
       )}
-
-      {/* My Reviews List */}
-      {activeTab === 'reviews' && (
-        <div className="bg-[#121824] p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-xl space-y-6">
-          <h2 className="text-lg font-bold text-white border-b border-slate-800 pb-3 flex items-center justify-between">
-            <span>My Submitted Reviews</span>
-            <span className="text-xs text-slate-400 font-normal">{myReviews.length} Reviews Total</span>
-          </h2>
-
-          {reviewsLoading ? (
-            <div className="py-12 text-center space-y-2">
-              <div className="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-              <p className="text-slate-400 text-xs">Fetching your reviews...</p>
-            </div>
-          ) : myReviews.length === 0 ? (
-            <div className="py-8 text-center text-slate-400 text-xs">
-              You haven't written any movie reviews yet.
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {myReviews.map((rev) => (
-                <div key={rev.id} className="bg-slate-900/80 p-5 rounded-2xl border border-slate-800 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">Movie #{rev.movieId}</span>
-                    <div className="flex items-center space-x-1 bg-slate-950 px-2 py-0.5 rounded-full border border-slate-800">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                      <span className="text-xs font-extrabold text-amber-400">{rev.rating}</span>
-                    </div>
-                  </div>
-                  <p className="text-xs text-slate-300">"{rev.comment}"</p>
-                  <p className="text-[10px] text-slate-500">{new Date(rev.createdAt).toLocaleDateString()}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
     </div>
   );
 };

@@ -5,10 +5,8 @@ import { showApi } from '../api/showApi';
 import { theatreApi } from '../api/theatreApi';
 import { useBookingStore } from '../store/useBookingStore';
 import { getNextNDays } from '../utils/dateUtils';
-import { Star, Clock, Calendar, Ticket, MapPin, ArrowLeft, Film } from 'lucide-react';
+import { Star, Clock, Calendar, MapPin, ArrowLeft, Film } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { MovieReviewsSection } from '../components/MovieReviewsSection';
-import { reviewApi } from '../api/reviewApi';
 
 export const MovieDetailsPage = () => {
   const { id } = useParams();
@@ -18,7 +16,6 @@ export const MovieDetailsPage = () => {
   const [movie, setMovie] = useState(null);
   const [shows, setShows] = useState([]);
   const [theatres, setTheatres] = useState([]);
-  const [reviewSummary, setReviewSummary] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const days = getNextNDays(5);
@@ -44,13 +41,6 @@ export const MovieDetailsPage = () => {
 
         const theatreRes = await theatreApi.getTheatres();
         setTheatres(theatreRes.content || theatreRes || []);
-
-        try {
-          const summaryData = await reviewApi.getMovieReviewSummary(id);
-          setReviewSummary(summaryData);
-        } catch (e) {
-          console.warn('Could not fetch live review summary:', e.message);
-        }
       } catch (err) {
         toast.error('Failed to load movie details');
         console.error(err);
@@ -160,17 +150,15 @@ export const MovieDetailsPage = () => {
               </div>
             </div>
 
-            <div className="flex items-center space-x-2 bg-black/60 px-4 py-2 rounded-2xl border border-amber-500/40">
-              <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
-              <div>
-                <span className="text-lg font-bold text-white">
-                  {reviewSummary && reviewSummary.totalReviews > 0 ? Number(reviewSummary.averageRating).toFixed(1) : '—'}
-                </span>
-                <span className="text-xs text-slate-400">
-                  {reviewSummary && reviewSummary.totalReviews > 0 ? `/5 (${reviewSummary.totalReviews} reviews)` : ' (No reviews yet)'}
-                </span>
+            {movie.rating && (
+              <div className="flex items-center space-x-2 bg-black/60 px-4 py-2 rounded-xl border border-amber-500/40">
+                <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
+                <div>
+                  <span className="text-lg font-bold text-white">{movie.rating}</span>
+                  <span className="text-xs text-slate-400">/10</span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <p className="text-sm text-slate-300 leading-relaxed pt-2">
@@ -285,10 +273,6 @@ export const MovieDetailsPage = () => {
           })
         )}
       </div>
-
-      {/* Reviews & Ratings Section */}
-      <MovieReviewsSection movieId={id} />
-
     </div>
   );
 };
